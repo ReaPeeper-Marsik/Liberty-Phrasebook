@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ER:LC Dispatch // MDT Terminal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Кастомный скроллбар в стиле терминала */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+        /* Легкая тактическая сетка на фоне */
+        .bg-grid-pattern {
+            background-image: linear-gradient(to right, rgba(30, 41, 59, 0.25) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(30, 41, 59, 0.25) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        /* Скрытие скроллбара для горизонтального скролла чипсов на мобилках */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Анимация пульсации индикатора */
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.9); }
+        }
+        .animate-pulse-dot {
+            animation: pulse-dot 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 font-sans min-h-screen flex flex-col bg-grid-pattern selection:bg-blue-500/30 selection:text-blue-200">
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ (HEADER) -->
+    <header class="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                
+                <!-- Логотип и статус -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('phrases')">
+                        <div class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400 shadow-inner">
+                            <!-- Иконка щита/рации -->
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                <path d="M12 8v4"/>
+                                <path d="M12 16h.01"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                                ER:LC <span class="text-blue-400">Dispatch</span>
+                            </h1>
+                            <div class="flex items-center gap-1.5 text-[10px] font-mono text-emerald-400 tracking-widest uppercase">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-dot inline-block"></span>
+                                ONLINE // LOCAL
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Кнопка Тен-кодов для мобильных (в верхней строке) -->
+                    <button id="codesToggleBtnMobile" onclick="toggleCodesView()" class="md:hidden px-3 py-1.5 rounded-lg text-xs font-mono font-semibold border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 transition-colors flex items-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/></svg>
+                        <span>10-Codes</span>
+                    </button>
+                </div>
+
+                <!-- Поиск и кнопки действий -->
+                <div class="flex items-center gap-2.5 flex-1 md:max-w-xl justify-end">
+                    <div class="relative flex-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                        </svg>
+                        <input 
+                            type="text" 
+                            id="searchInput" 
+                            placeholder="Search phrases, codes, roleplay actions..." 
+                            class="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl pl-9 pr-8 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all font-sans"
+                        >
+                        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        </button>
+                    </div>
+
+                    <!-- Кнопка переключения на Тен-коды (Desktop) -->
+                    <button id="codesToggleBtn" onclick="toggleCodesView()" class="hidden md:flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium border border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700 hover:border-slate-600 transition-all whitespace-nowrap">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/></svg>
+                        <span id="codesToggleText">10-Codes</span>
+                    </button>
+
+                    <!-- Кнопка "+ Добавить фразу" -->
+                    <button onclick="openAddModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-900/30 transition-all whitespace-nowrap">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        <span class="hidden sm:inline">Add Phrase</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ВИД 1: ФРАЗЫ И РОЛИ -->
+        <div id="phrasesView" class="space-y-6">
+            
+            <!-- Выбор фракции (Роли) -->
+            <section>
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+                        Select Department / Role
+                    </h2>
+                    <span id="phraseCountBadge" class="text-xs font-mono text-slate-400 bg-slate-900 border border-slate-800 px-2.5 py-0.5 rounded-full">0 phrases</span>
+                </div>
+                
+                <div id="rolesContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                    <!-- Рендерится через JS -->
+                </div>
+            </section>
+
+            <!-- Выбор ситуации (Фильтры-чипсы) -->
+            <section class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3 sm:p-4">
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0 sm:flex-wrap" id="situationsContainer">
+                    <!-- Рендерится через JS -->
+                </div>
+            </section>
+
+            <!-- Сетка карточек с фразами -->
+            <section>
+                <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    <!-- Рендерится через JS -->
+                </div>
+
+                <!-- Состояние "Ничего не найдено" -->
+                <div id="emptyState" class="hidden flex-col items-center justify-center py-16 px-4 text-center bg-slate-900/40 border border-dashed border-slate-800 rounded-2xl">
+                    <div class="w-14 h-14 rounded-2xl bg-slate-800/80 flex items-center justify-center text-slate-500 mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    </div>
+                    <h3 class="text-base font-semibold text-slate-200 mb-1">No phrases found</h3>
+                    <p class="text-sm text-slate-400 max-w-sm">Try changing your search query, selecting another situation, or adding your own custom phrase.</p>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- ВИД 2: СПРАВОЧНИК ТЕН-КОДОВ -->
+        <div id="codesView" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+                <div>
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                        Radio Codes Reference (10-Codes & Response Codes)
+                    </h2>
+                    <p class="text-sm text-slate-400 mt-1">Click any code to copy it to your clipboard for quick radio calls.</p>
+                </div>
+                <button onclick="switchView('phrases')" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition-all self-start sm:self-auto flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+                    Back to Phrases
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Колонка 1-2: 10-коды -->
+                <div class="lg:col-span-2 bg-slate-900/60 border border-slate-800 rounded-2xl overflow-hidden">
+                    <div class="px-5 py-3.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+                        <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">Standard 10-Codes</h3>
+                        <span class="text-xs font-mono text-slate-500">CLICK TO COPY</span>
+                    </div>
+                    <div class="divide-y divide-slate-800/70" id="tenCodesList">
+                        <!-- Рендерится через JS -->
+                    </div>
+                </div>
+
+                <!-- Колонка 3: Status Codes (Code 1-4) -->
+                <div class="space-y-4">
+                    <div class="bg-slate-900/60 border border-slate-800 rounded-2xl overflow-hidden">
+                        <div class="px-5 py-3.5 bg-slate-900 border-b border-slate-800">
+                            <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">Response Codes</h3>
+                        </div>
+                        <div class="p-4 space-y-3" id="statusCodesList">
+                            <!-- Рендерится через JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ФУТЕР -->
+    <footer class="border-t border-slate-800/80 bg-slate-950/80 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono text-slate-500">
+            <div>ER:LC Dispatch Terminal // Liberty County MDT</div>
+            <div>Custom phrases are saved locally in your browser (localStorage)</div>
+        </div>
+    </footer>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ДОБАВИТЬ ФРАЗУ -->
+    <div id="addModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div class="px-6 py-4 bg-slate-850 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    Add Custom Phrase
+                </h3>
+                <button onclick="closeAddModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            
+            <form id="addPhraseForm" onsubmit="handleAddPhrase(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-mono uppercase text-slate-400 mb-1.5">Department (Role)</label>
+                        <select id="modalRole" onchange="updateModalSituations()" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-blue-500">
+                            <!-- Заполняется через JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-mono uppercase text-slate-400 mb-1.5">Situation</label>
+                        <select id="modalSituation" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-blue-500">
+                            <!-- Заполняется через JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-mono uppercase text-slate-400 mb-1.5">Title / Label</label>
+                    <input type="text" id="modalTitle" required placeholder="e.g. Order to shut off engine" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-mono uppercase text-slate-400 mb-1.5">Phrase Text (or RP action)</label>
+                    <textarea id="modalText" required rows="4" placeholder="/me knocks on the driver's window while keeping a hand near the duty belt..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 resize-none font-mono"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-900/30 transition-all">
+                        Save Phrase
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST УВЕДОМЛЕНИЕ -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-800 border border-emerald-500/50 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+            <div class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <span id="toastMessage" class="text-sm font-medium">Copied to clipboard!</span>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT ЛОГИКА -->
+    <script>
+        // --- КОНФИГУРАЦИЯ РОЛЕЙ И СИТУАЦИЙ ---
+        const ROLES = [
+            {
+                id: 'pd',
+                name: 'Police',
+                code: 'PD',
+                colorClass: 'blue',
+                activeBorder: 'border-blue-500',
+                activeBg: 'bg-blue-600/20',
+                activeText: 'text-blue-400',
+                badgeBg: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
+                situations: ['All', 'Traffic Stop', 'Pursuit', 'Shootout', 'Arrest / Search', 'Crash', 'Dispatch / Comms'],
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`
+            },
+            {
+                id: 'lcso',
+                name: 'Sheriff',
+                code: 'LCSO',
+                colorClass: 'amber',
+                activeBorder: 'border-amber-500',
+                activeBg: 'bg-amber-600/20',
+                activeText: 'text-amber-400',
+                badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+                situations: ['All', 'Traffic Stop', 'Pursuit', 'Shootout', 'Arrest / Search', 'Crash', 'Dispatch / Comms'],
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`
+            },
+            {
+                id: 'dot',
+                name: 'DOT',
+                code: 'DOT',
+                colorClass: 'orange',
+                activeBorder: 'border-orange-500',
+                activeBg: 'bg-orange-600/20',
+                activeText: 'text-orange-400',
+                badgeBg: 'bg-orange-500/20 text-orange-300 border-orange-500/30',
+                situations: ['All', 'Towing', 'Roadwork', 'Crash / Scene', 'Dispatch / Comms'],
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>`
+            },
+            {
+                id: 'fd',
+                name: 'Fire & EMS',
+                code: 'FD/EMS',
+                colorClass: 'red',
+                activeBorder: 'border-red-500',
+                activeBg: 'bg-red-600/20',
+                activeText: 'text-red-400',
+                badgeBg: 'bg-red-500/20 text-red-300 border-red-500/30',
+                situations: ['All', 'Crash / Call', 'Fire', 'Medical Aid', 'Dispatch / Comms'],
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 2a2 2 0 0 0-2 2v5H4a2 2 0 0 0-2 2v2c0 1.1.9 2 2 2h5v5c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2v-5h5a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-5V4a2 2 0 0 0-2-2h-2z"/></svg>`
+            },
+            {
+                id: 'civ',
+                name: 'Civilian',
+                code: 'CIV',
+                colorClass: 'emerald',
+                activeBorder: 'border-emerald-500',
+                activeBg: 'bg-emerald-600/20',
+                activeText: 'text-emerald-400',
+                badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+                situations: ['All', 'Traffic Stop', 'Crash', '911 Call', 'Robbery / Crime'],
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`
+            }
+        ];
+
+        // --- БАЗА СТАНДАРТНЫХ ФРАЗ ---
+        const DEFAULT_PHRASES = [
+            // --- POLICE (PD) ---
+            { id: 'pd1', role: 'pd', situation: 'Traffic Stop', title: 'Megaphone Pull Over', text: 'Liberty County Police! Pull over to the right shoulder immediately, shut off your engine, and keep your hands on the wheel.' },
+            { id: 'pd2', role: 'pd', situation: 'Traffic Stop', title: 'Greeting & Reason', text: 'Good afternoon, Officer [Your Name] with Liberty County PD. The reason for the stop is speeding / running a red light. May I see your driver\'s license and registration?' },
+            { id: 'pd3', role: 'pd', situation: 'Traffic Stop', title: 'Checking ID (/me)', text: '/me takes the driver\'s documents, checks them carefully, and runs the plate and ID through dispatch' },
+            { id: 'pd4', role: 'pd', situation: 'Traffic Stop', title: 'Warning / Citation', text: 'I\'m going to issue you a warning this time / write you a citation for the violation. Please drive safely around Liberty County and have a good day.' },
+            { id: 'pd5', role: 'pd', situation: 'Pursuit', title: 'Pursuit Callout (10-80)', text: '10-80, active pursuit! Suspect vehicle failing to stop at high speed. Requesting backup units, Code 3.' },
+            { id: 'pd6', role: 'pd', situation: 'Pursuit', title: 'PIT Maneuver Warning', text: 'Attention driver! Stop your vehicle immediately or we will execute a PIT maneuver and deploy spike strips!' },
+            { id: 'pd7', role: 'pd', situation: 'Shootout', title: 'Shots Fired at Officer (10-78)', text: '10-78! Shots fired at an officer, need immediate backup and EMS standing by! Code 3!' },
+            { id: 'pd8', role: 'pd', situation: 'Shootout', title: 'Drop the Weapon', text: 'POLICE! Drop the weapon on the ground and put your hands up! Do not make any sudden moves!' },
+            { id: 'pd9', role: 'pd', situation: 'Arrest / Search', title: 'Handcuffing (/me)', text: '/me secures the suspect\'s hands behind their back, unholsters handcuffs, and double-locks them on the wrists' },
+            { id: 'pd10', role: 'pd', situation: 'Arrest / Search', title: 'Miranda Rights',
